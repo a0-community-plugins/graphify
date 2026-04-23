@@ -1,0 +1,28 @@
+<html>
+<head>
+  <title>Graphify Settings</title>
+  <style>
+    .graphify-settings-hint {
+      font-size: 0.85rem;
+      color: var(--color-text, #aaa);
+      padding: 0.5rem 0.75rem;
+      background: var(--color-panel, #1a1a1a);
+      border: 1px solid var(--color-border, #333);
+      border-radius: 4px;
+      margin-bottom: 1rem;
+      line-height: 1.5;
+    }
+    .graphify-settings-hint strong { color: var(--color-primary, #60a5fa); }
+  </style>
+</head>
+<body>
+  <div x-data>
+    <div class="graphify-settings-hint">
+      <strong>Graphify</strong> maintains persistent named graph workspaces under
+      <code>usr/plugins/graphify/.graphify/</code>. Open the sidebar entry to
+      create, build, and query workspaces. Capability tiers (base / enriched /
+      media) reflect which optional dependencies the current runtime satisfies.
+    </div>
+  </div>
+</body>
+</html>

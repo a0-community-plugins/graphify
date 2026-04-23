@@ -1,0 +1,3 @@
+active_workspace_id: ""
+workspace_store: ".graphify/workspaces.json"
+output_root: ".graphify/workspaces"

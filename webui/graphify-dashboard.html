@@ -1,0 +1,1624 @@
+<html>
+
+<head>
+  <title>Graphify</title>
+  <script type="module">
+    import { store } from "/usr/plugins/graphify/webui/graphify-dashboard-store.js";
+  </script>
+
+  <style>
+    .g-dashboard {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 560px;
+      font-size: 0.9rem;
+      color: var(--color-text);
+    }
+
+    /* ---------- Status bar ---------- */
+    .g-status-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-panel);
+      flex-wrap: wrap;
+    }
+
+    .g-status-heading {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .g-status-heading .material-symbols-outlined { font-size: 20px; color: var(--color-primary, #60a5fa); }
+
+    .g-active-workspace {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.82rem;
+      opacity: 0.85;
+    }
+
+    .g-active-detail {
+      font-size: 0.74rem;
+      opacity: 0.72;
+      flex-basis: 100%;
+      margin-left: 1.7rem;
+      line-height: 1.35;
+    }
+
+    .g-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 500;
+      text-transform: capitalize;
+      background: rgba(148, 163, 184, 0.18);
+      color: var(--color-text);
+    }
+
+    .g-badge-ready { background: rgba(16, 185, 129, 0.16); color: #10b981; }
+    .g-badge-failed { background: rgba(239, 68, 68, 0.16); color: #ef4444; }
+    .g-badge-building { background: rgba(251, 191, 36, 0.16); color: #fbbf24; }
+    .g-badge-live { background: rgba(96, 165, 250, 0.18); color: #60a5fa; animation: g-pulse 2s ease-in-out infinite; }
+
+    @keyframes g-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+
+    .g-capabilities {
+      display: flex;
+      gap: 0.3rem;
+      flex-wrap: wrap;
+      margin-left: auto;
+    }
+
+    .g-cap-pill {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--color-border);
+      color: var(--color-text);
+      opacity: 0.7;
+    }
+
+    .g-cap-pill.on {
+      border-color: rgba(96, 165, 250, 0.45);
+      color: #60a5fa;
+      opacity: 1;
+    }
+
+    /* ---------- Tabs ---------- */
+    .g-tabs {
+      display: flex;
+      gap: 0.25rem;
+      padding: 0.5rem 1rem 0;
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-background);
+    }
+
+    .g-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.9rem;
+      border: none;
+      background: transparent;
+      color: var(--color-text);
+      opacity: 0.65;
+      cursor: pointer;
+      font-size: 0.85rem;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, opacity 0.15s, border-color 0.15s;
+    }
+
+    .g-tab .material-symbols-outlined { font-size: 18px; }
+    .g-tab:hover { opacity: 1; }
+    .g-tab.active {
+      opacity: 1;
+      color: var(--color-primary, #60a5fa);
+      border-bottom-color: var(--color-primary, #60a5fa);
+    }
+
+    /* ---------- Panels ---------- */
+    .g-panel {
+      flex: 1;
+      overflow: auto;
+      padding: 1rem;
+    }
+
+    /* ---------- Controls ---------- */
+    .g-row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+
+    .g-input, .g-select {
+      flex: 1;
+      min-width: 180px;
+      padding: 0.5rem 0.7rem;
+      border: 1px solid var(--color-border);
+      border-radius: 4px;
+      background: var(--color-input);
+      color: var(--color-text);
+      font-size: 0.85rem;
+    }
+
+    .g-input:focus, .g-select:focus {
+      outline: none;
+      border-color: var(--color-primary, #60a5fa);
+    }
+
+    .g-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.5rem 0.85rem;
+      border: 1px solid var(--color-border);
+      border-radius: 4px;
+      background: transparent;
+      color: var(--color-text);
+      cursor: pointer;
+      font-size: 0.82rem;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .g-btn .material-symbols-outlined { font-size: 16px; }
+    .g-btn:hover:not(:disabled) {
+      border-color: var(--color-primary, #60a5fa);
+      color: var(--color-primary, #60a5fa);
+    }
+
+    .g-btn-primary {
+      background: var(--color-primary, #60a5fa);
+      border-color: var(--color-primary, #60a5fa);
+      color: #fff;
+    }
+    .g-btn-primary:hover:not(:disabled) { background: #3b82f6; border-color: #3b82f6; color: #fff; }
+    .g-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .g-btn-danger { color: #ef4444; border-color: rgba(239, 68, 68, 0.4); }
+    .g-btn-danger:hover:not(:disabled) { border-color: #ef4444; color: #ef4444; }
+
+    .g-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.7rem;
+      border: 1px solid var(--color-border);
+      border-radius: 999px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .g-toggle.on { border-color: #60a5fa; color: #60a5fa; background: rgba(96, 165, 250, 0.1); }
+
+    /* ---------- Help banner ---------- */
+    .g-help {
+      padding: 0.75rem 0.9rem;
+      background: rgba(96, 165, 250, 0.08);
+      border: 1px solid rgba(96, 165, 250, 0.25);
+      border-radius: 6px;
+      color: var(--color-text);
+      font-size: 0.82rem;
+      line-height: 1.45;
+      margin-bottom: 1rem;
+    }
+    .g-help strong { color: #60a5fa; }
+    .g-help code { background: rgba(0, 0, 0, 0.25); padding: 1px 5px; border-radius: 3px; font-family: monospace; font-size: 0.78rem; }
+    .g-help ol { margin: 0.35rem 0 0 1.1rem; padding: 0; }
+    .g-help li { margin: 0.15rem 0; }
+
+    /* ---------- Wizard / create ---------- */
+    .g-wizard {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding: 0.75rem;
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+      background: var(--color-panel);
+    }
+
+    .g-wizard-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.7;
+      font-weight: 600;
+    }
+
+    .g-path-display {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--color-border);
+      border-radius: 4px;
+      background: var(--color-input);
+      font-family: monospace;
+      font-size: 0.82rem;
+      color: var(--color-text);
+      word-break: break-all;
+    }
+    .g-path-display .empty { opacity: 0.5; }
+
+    .g-suggest-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .g-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid var(--color-border);
+      background: transparent;
+      color: var(--color-text);
+      cursor: pointer;
+      font-size: 0.75rem;
+    }
+    .g-chip .material-symbols-outlined { font-size: 14px; opacity: 0.85; }
+    .g-chip:hover { border-color: #60a5fa; color: #60a5fa; }
+    .g-chip.selected { border-color: #60a5fa; color: #60a5fa; background: rgba(96, 165, 250, 0.12); }
+
+    /* ---------- Folder picker (inline panel) ---------- */
+    .g-picker {
+      display: flex;
+      flex-direction: column;
+      background: var(--color-panel);
+      border: 1px solid var(--color-border);
+      border-radius: 8px;
+      overflow: hidden;
+      min-height: 420px;
+      max-height: 640px;
+    }
+
+    .g-picker-title {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--color-border);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .g-picker-title .material-symbols-outlined { color: #60a5fa; font-size: 20px; }
+
+    .g-picker-nav {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-background);
+    }
+
+    .g-breadcrumb {
+      flex: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.15rem;
+      font-size: 0.85rem;
+      overflow-x: auto;
+      padding: 0.1rem 0;
+    }
+
+    .g-crumb-row { display: inline-flex; align-items: center; }
+
+    .g-crumb {
+      border: none;
+      background: transparent;
+      padding: 0.25rem 0.45rem;
+      color: var(--color-text);
+      opacity: 0.75;
+      cursor: pointer;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+    .g-crumb:hover { background: rgba(96, 165, 250, 0.12); color: #60a5fa; opacity: 1; }
+    .g-crumb.current { color: #60a5fa; opacity: 1; font-weight: 600; }
+
+    .g-crumb-sep { opacity: 0.4; font-family: monospace; padding: 0 0.1rem; }
+
+    .g-picker-path-edit {
+      display: flex;
+      gap: 0.4rem;
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-background);
+    }
+    .g-picker-path-edit input {
+      flex: 1;
+      padding: 0.45rem 0.65rem;
+      border: 1px solid var(--color-border);
+      border-radius: 4px;
+      background: var(--color-input);
+      color: var(--color-text);
+      font-family: monospace;
+      font-size: 0.82rem;
+    }
+
+    .g-picker-quick {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--color-border);
+      flex-wrap: wrap;
+    }
+
+    .g-picker-quick-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.55;
+      font-weight: 600;
+    }
+
+    .g-picker-filter {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.9rem;
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-background);
+    }
+    .g-picker-filter input {
+      flex: 1;
+      padding: 0.4rem 0.6rem;
+      border: 1px solid var(--color-border);
+      border-radius: 4px;
+      background: var(--color-input);
+      color: var(--color-text);
+      font-size: 0.85rem;
+    }
+
+    .g-picker-body {
+      flex: 1;
+      overflow: auto;
+      padding: 0.25rem 0;
+    }
+
+    .g-picker-entry {
+      display: grid;
+      grid-template-columns: 24px 1fr auto;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.55rem 1rem;
+      cursor: pointer;
+      font-size: 0.88rem;
+      border-left: 3px solid transparent;
+      transition: background 0.1s, border-color 0.1s;
+    }
+    .g-picker-entry:hover { background: rgba(96, 165, 250, 0.08); border-left-color: #60a5fa; }
+    .g-picker-entry .material-symbols-outlined { font-size: 18px; }
+    .g-picker-entry.is-dir .material-symbols-outlined { color: #fbbf24; }
+    .g-picker-entry.is-file { opacity: 0.5; cursor: default; }
+    .g-picker-entry.is-file:hover { background: transparent; border-left-color: transparent; }
+    .g-picker-entry.parent { font-style: italic; opacity: 0.8; }
+    .g-picker-entry.parent:hover { opacity: 1; }
+    .g-picker-entry.parent .material-symbols-outlined { color: #60a5fa; }
+
+    .g-picker-entry-type {
+      font-size: 0.68rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--color-text);
+      opacity: 0.6;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .g-picker-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      border-top: 1px solid var(--color-border);
+      background: var(--color-background);
+    }
+
+    .g-picker-foot-path {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.82rem;
+      opacity: 0.85;
+      word-break: break-all;
+    }
+    .g-picker-foot-path code {
+      font-family: monospace;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 2px 6px;
+      border-radius: 3px;
+      color: #60a5fa;
+    }
+
+    /* ---------- Workspaces ---------- */
+    .g-ws-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .g-ws-card {
+      padding: 0.75rem 0.9rem;
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+      background: var(--color-panel);
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .g-ws-card:hover { border-color: var(--color-primary, #60a5fa); }
+    .g-ws-card.active { border-color: #10b981; box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.2); }
+
+    .g-ws-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .g-ws-name { font-weight: 600; font-size: 0.9rem; }
+    .g-ws-path { font-size: 0.72rem; opacity: 0.6; word-break: break-all; font-family: monospace; }
+
+    .g-ws-stats {
+      display: flex;
+      gap: 0.75rem;
+      font-size: 0.72rem;
+      opacity: 0.7;
+    }
+    .g-ws-stats span { display: inline-flex; align-items: center; gap: 0.2rem; }
+
+    /* ---------- Search / results ---------- */
+    .g-search-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .g-results {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      margin-top: 1rem;
+    }
+
+    .g-result-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.75rem;
+      align-items: start;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--color-border);
+      border-radius: 4px;
+      background: var(--color-panel);
+      font-size: 0.85rem;
+    }
+
+    .g-result-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      min-width: 0;
+    }
+
+    .g-result-path {
+      font-size: 0.72rem;
+      opacity: 0.72;
+      font-family: monospace;
+      word-break: break-all;
+    }
+
+    .g-result-match {
+      font-size: 0.7rem;
+      opacity: 0.62;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .g-inline-note {
+      margin-top: 0.75rem;
+      padding: 0.65rem 0.8rem;
+      border: 1px solid rgba(96, 165, 250, 0.2);
+      border-radius: 6px;
+      background: rgba(96, 165, 250, 0.08);
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: var(--color-text);
+    }
+
+    .g-result-kind {
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(96, 165, 250, 0.15);
+      color: #60a5fa;
+    }
+
+    /* ---------- Report / graph ---------- */
+    .g-report {
+      white-space: pre-wrap;
+      font-family: monospace;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      padding: 1rem;
+      background: var(--color-panel);
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+      color: var(--color-text);
+    }
+
+    .g-graph-viz {
+      min-height: 240px;
+      border: 1px dashed var(--color-border);
+      border-radius: 6px;
+      background: var(--color-panel);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--color-text);
+      opacity: 0.75;
+      font-size: 0.85rem;
+      gap: 0.5rem;
+    }
+
+    .g-graph-card {
+      background: var(--color-panel);
+      border: 1px solid var(--color-border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    /* ---------- Graph filter bar ---------- */
+    .g-filters {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      padding: 0.7rem 0.85rem;
+      border: 1px solid var(--color-border);
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.18);
+      margin-bottom: 0.75rem;
+    }
+    .g-filters-head {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.75;
+      font-weight: 600;
+    }
+    .g-filters-head .material-symbols-outlined { font-size: 16px; color: #60a5fa; }
+    .g-filters-body {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.55rem;
+    }
+    .g-filter-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .g-filter-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.6;
+      font-weight: 600;
+    }
+    .g-filter-kinds {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+    }
+    .g-filter-kind-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid var(--color-border);
+      background: transparent;
+      color: var(--color-text);
+      cursor: pointer;
+      font-size: 0.72rem;
+      opacity: 0.55;
+      transition: border-color 0.12s, opacity 0.12s, background 0.12s;
+    }
+    .g-filter-kind-chip.on {
+      opacity: 1;
+      border-color: #60a5fa;
+      background: rgba(96, 165, 250, 0.12);
+      color: #60a5fa;
+    }
+    .g-filter-kind-chip .g-legend-dot { width: 8px; height: 8px; }
+    .g-filter-counts {
+      font-size: 0.72rem;
+      opacity: 0.7;
+      font-variant-numeric: tabular-nums;
+    }
+    .g-filter-counts strong { color: #60a5fa; }
+    .g-filters-actions {
+      display: flex;
+      gap: 0.4rem;
+      align-items: center;
+      margin-left: auto;
+    }
+    .g-filter-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.15);
+      color: #fbbf24;
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+
+    .g-graph-hint {
+      font-size: 0.72rem;
+      opacity: 0.55;
+      margin-bottom: 0.25rem;
+      text-align: center;
+    }
+    .g-graph-svg-wrap {
+      width: 100%;
+      height: 500px;
+      border-radius: 6px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 40%, rgba(96,165,250,0.06), rgba(0,0,0,0) 60%),
+        rgba(0,0,0,0.22);
+      background-image:
+        radial-gradient(rgba(148,163,184,0.07) 1px, transparent 1px);
+      background-size: 24px 24px;
+      background-color: rgba(0,0,0,0.25);
+    }
+    .g-graph-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .g-edge-label {
+      opacity: 0;
+      transition: opacity 0.15s ease-out;
+    }
+    .g-graph-svg-wrap:hover .g-edge-label { opacity: 0.85; }
+    .g-node:hover .g-node-label { font-weight: 600; fill: #ffffff; }
+
+    .g-node { cursor: pointer; }
+    .g-node circle:first-child {
+      transition: stroke 0.12s ease-out, stroke-width 0.12s ease-out;
+    }
+    .g-node:hover circle:first-child {
+      stroke: #fff;
+      stroke-width: 2.5;
+    }
+
+    .g-node-session circle:first-child { fill: #94a3b8; }
+    .g-node-user_message circle:first-child { fill: #10b981; }
+    .g-node-agent_message circle:first-child { fill: #a78bfa; }
+    .g-node-tool_call circle:first-child { fill: #fbbf24; }
+    .g-node-tool_result circle:first-child { fill: #f97316; }
+
+    .g-graph-legend {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      font-size: 0.75rem;
+      opacity: 0.85;
+    }
+
+    .g-legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+    .g-legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .g-legend-dot.g-node-session { background: #94a3b8; }
+    .g-legend-dot.g-node-user_message { background: #10b981; }
+    .g-legend-dot.g-node-agent_message { background: #a78bfa; }
+    .g-legend-dot.g-node-tool_call { background: #fbbf24; }
+    .g-legend-dot.g-node-tool_result { background: #f97316; }
+
+    .g-graph-detail {
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+      background: rgba(0,0,0,0.2);
+    }
+
+    .g-graph-detail-head {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 0.4rem;
+      word-break: break-word;
+    }
+
+    .g-empty {
+      text-align: center;
+      padding: 3rem 1rem;
+      opacity: 0.55;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .g-empty .material-symbols-outlined { font-size: 40px; }
+
+    .g-error {
+      padding: 0.6rem 0.85rem;
+      border-radius: 4px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #ef4444;
+      font-size: 0.82rem;
+      margin-top: 1rem;
+    }
+
+    /* ---------- Live tab ---------- */
+    .g-live-counters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .g-counter {
+      padding: 0.9rem 1rem;
+      border: 1px solid var(--color-border);
+      border-radius: 8px;
+      background: var(--color-panel);
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .g-counter-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: #60a5fa;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .g-counter-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.7;
+    }
+
+    .g-kind-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .g-kind-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid var(--color-border);
+      background: var(--color-panel);
+      font-size: 0.76rem;
+    }
+
+    .g-kind-pill-kind { text-transform: capitalize; opacity: 0.85; }
+
+    .g-kind-pill-count {
+      background: rgba(96, 165, 250, 0.2);
+      color: #60a5fa;
+      padding: 0px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .g-event-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      margin-top: 0.5rem;
+    }
+
+    .g-event-row {
+      display: grid;
+      grid-template-columns: 16px 1fr;
+      gap: 0.5rem;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+      background: var(--color-panel);
+    }
+
+    .g-event-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #60a5fa;
+      margin-top: 0.35rem;
+      box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.18);
+    }
+
+    .g-event-row.ev-user_message .g-event-dot { background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2); }
+    .g-event-row.ev-agent_message .g-event-dot { background: #a78bfa; box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.2); }
+    .g-event-row.ev-tool_call .g-event-dot { background: #fbbf24; box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.2); }
+    .g-event-row.ev-tool_result .g-event-dot { background: #f97316; box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2); }
+    .g-event-row.ev-session .g-event-dot { background: #94a3b8; box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.2); }
+
+    .g-event-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      opacity: 0.85;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .g-event-kind { font-weight: 600; color: var(--color-primary, #60a5fa); }
+    .g-event-time { opacity: 0.6; font-variant-numeric: tabular-nums; }
+
+    .g-event-label {
+      font-size: 0.88rem;
+      margin-top: 0.15rem;
+      word-break: break-word;
+    }
+
+    .g-event-text, .g-event-args {
+      font-family: monospace;
+      font-size: 0.76rem;
+      opacity: 0.7;
+      margin-top: 0.3rem;
+      padding: 0.3rem 0.5rem;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 3px;
+      word-break: break-word;
+      white-space: pre-wrap;
+      max-height: 110px;
+      overflow: auto;
+    }
+
+    .g-section-title {
+      margin: 0 0 0.75rem;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.65;
+      font-weight: 600;
+    }
+  </style>
+</head>
+
+<body>
+  <div x-data>
+    <template x-if="$store.graphifyDashboardStore">
+      <div x-create="$store.graphifyDashboardStore.onOpen()"
+           x-destroy="$store.graphifyDashboardStore.cleanup()"
+           class="g-dashboard">
+
+        <!-- ==== Status bar ==== -->
+        <div class="g-status-bar">
+          <div class="g-status-heading">
+            <span class="material-symbols-outlined">hub</span>
+            <span>Graphify</span>
+          </div>
+
+          <template x-if="$store.graphifyDashboardStore.activeWorkspace">
+            <div class="g-active-workspace" style="flex-wrap:wrap">
+              <span x-text="$store.graphifyDashboardStore.activeWorkspace.name"></span>
+              <span class="g-badge"
+                    :class="{
+                      'g-badge-ready': $store.graphifyDashboardStore.activeStatus === 'ready',
+                      'g-badge-failed': ['build failed', 'source missing', 'source invalid', 'artifacts missing'].includes($store.graphifyDashboardStore.activeStatus),
+                      'g-badge-building': ['detecting','building','exporting','clustering','analyzing'].includes($store.graphifyDashboardStore.activeStatus)
+                    }"
+                    x-text="$store.graphifyDashboardStore.activeStatus || 'idle'"></span>
+              <span class="g-badge g-badge-live" x-show="$store.graphifyDashboardStore.isWatching">
+                <span class="material-symbols-outlined" style="font-size:12px">sensors</span>
+                live
+              </span>
+              <template x-if="$store.graphifyDashboardStore.activeWorkspace.health && $store.graphifyDashboardStore.activeWorkspace.health.state !== 'ready'">
+                <div class="g-active-detail" x-text="$store.graphifyDashboardStore.activeWorkspace.health.message"></div>
+              </template>
+            </div>
+          </template>
+          <template x-if="!$store.graphifyDashboardStore.activeWorkspace">
+            <div class="g-active-workspace" style="opacity:0.6">No active workspace</div>
+          </template>
+
+          <div class="g-capabilities">
+            <template x-for="tier in ['base','enriched','media']" :key="tier">
+              <span class="g-cap-pill"
+                    :class="{'on': $store.graphifyDashboardStore.capabilities[tier]}"
+                    x-text="tier"></span>
+            </template>
+          </div>
+
+          <button class="g-btn" @click="$store.graphifyDashboardStore.refresh()" title="Refresh">
+            <span class="material-symbols-outlined">refresh</span>
+          </button>
+          <button class="g-btn g-btn-primary"
+                  :disabled="!$store.graphifyDashboardStore.activeWorkspace"
+                  @click="$store.graphifyDashboardStore.buildActive()">
+            <span class="material-symbols-outlined">play_arrow</span>
+            <span>Build</span>
+          </button>
+          <button class="g-toggle"
+                  :class="{'on': $store.graphifyDashboardStore.isWatching}"
+                  :disabled="!$store.graphifyDashboardStore.activeWorkspace"
+                  @click="$store.graphifyDashboardStore.toggleWatch()"
+                  :title="$store.graphifyDashboardStore.isWatching ? 'Stop live updates' : 'Start live updates'">
+            <span class="material-symbols-outlined" style="font-size:14px"
+                  x-text="$store.graphifyDashboardStore.isWatching ? 'sensors' : 'sensors_off'"></span>
+            <span x-text="$store.graphifyDashboardStore.isWatching ? 'Live' : 'Manual'"></span>
+          </button>
+        </div>
+
+        <!-- ==== Tabs ==== -->
+        <div class="g-tabs">
+          <template x-for="tab in $store.graphifyDashboardStore.tabs" :key="tab.id">
+            <button class="g-tab"
+                    :class="{'active': $store.graphifyDashboardStore.activeTab === tab.id}"
+                    @click="$store.graphifyDashboardStore.activeTab = tab.id">
+              <span class="material-symbols-outlined" x-text="tab.icon"></span>
+              <span x-text="tab.label"></span>
+            </button>
+          </template>
+        </div>
+
+        <!-- ==== Live tab (real-time conversation graph) ==== -->
+        <div class="g-panel" x-show="$store.graphifyDashboardStore.activeTab === 'live'">
+          <div class="g-help">
+            <strong>Live conversation graph.</strong>
+            Graphify captures every user message, tool call, tool result and agent
+            response as the agent runs. Nodes appear here the moment they happen —
+            no manual rebuild, no folder selection required.
+          </div>
+
+          <div class="g-live-counters">
+            <div class="g-counter">
+              <span class="g-counter-value" x-text="$store.graphifyDashboardStore.conversationStats.nodes"></span>
+              <span class="g-counter-label">Nodes</span>
+            </div>
+            <div class="g-counter">
+              <span class="g-counter-value" x-text="$store.graphifyDashboardStore.conversationStats.edges"></span>
+              <span class="g-counter-label">Edges</span>
+            </div>
+            <div class="g-counter">
+              <span class="g-counter-value" x-text="$store.graphifyDashboardStore.conversationStats.sessions"></span>
+              <span class="g-counter-label">Sessions</span>
+            </div>
+            <div class="g-counter">
+              <span class="g-counter-value" x-text="$store.graphifyDashboardStore.conversationStats.events"></span>
+              <span class="g-counter-label">Events</span>
+            </div>
+          </div>
+
+          <h3 class="g-section-title" style="margin-top:1.25rem">Node breakdown</h3>
+          <div class="g-kind-pills">
+            <template x-for="(count, kind) in $store.graphifyDashboardStore.conversationStats.node_kinds" :key="kind">
+              <span class="g-kind-pill">
+                <span class="g-kind-pill-kind" x-text="kind.replace('_', ' ')"></span>
+                <span class="g-kind-pill-count" x-text="count"></span>
+              </span>
+            </template>
+            <template x-if="!Object.keys($store.graphifyDashboardStore.conversationStats.node_kinds).length">
+              <span style="font-size:0.78rem; opacity:0.55">No events recorded yet. Send the agent a message.</span>
+            </template>
+          </div>
+
+          <div class="g-row" style="justify-content:space-between; margin-top:1.25rem; align-items:center">
+            <h3 class="g-section-title" style="margin:0">Recent events</h3>
+            <div class="g-row" style="gap:0.35rem">
+              <button class="g-btn" @click="$store.graphifyDashboardStore.refreshConversation()">
+                <span class="material-symbols-outlined">refresh</span>
+                <span>Refresh</span>
+              </button>
+              <button class="g-btn g-btn-danger" @click="$store.graphifyDashboardStore.resetConversation()">
+                <span class="material-symbols-outlined">delete_sweep</span>
+                <span>Reset</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="g-event-feed">
+            <template x-if="!$store.graphifyDashboardStore.conversationEvents.length">
+              <div class="g-empty" style="padding:2rem 1rem">
+                <span class="material-symbols-outlined">graph_1</span>
+                <span>Event feed is empty — the graph grows as the agent works.</span>
+              </div>
+            </template>
+
+            <template x-for="(event, index) in [...$store.graphifyDashboardStore.conversationEvents].reverse()" :key="index">
+              <div class="g-event-row" :class="'ev-' + (event.payload.kind || event.type)">
+                <span class="g-event-dot"></span>
+                <div class="g-event-body">
+                  <div class="g-event-head">
+                    <span class="g-event-kind" x-text="event.payload.kind || event.type"></span>
+                    <span class="g-event-time" x-text="new Date(event.at * 1000).toLocaleTimeString()"></span>
+                  </div>
+                  <div class="g-event-label" x-text="event.payload.label || event.payload.kind || event.type"></div>
+                  <template x-if="event.payload.text">
+                    <div class="g-event-text" x-text="event.payload.text"></div>
+                  </template>
+                  <template x-if="event.payload.args">
+                    <div class="g-event-args" x-text="typeof event.payload.args === 'string' ? event.payload.args : JSON.stringify(event.payload.args)"></div>
+                  </template>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- ==== Workspaces tab ==== -->
+        <div class="g-panel" x-show="$store.graphifyDashboardStore.activeTab === 'workspaces'">
+          <div class="g-help">
+            <strong>Heads up — Agent Zero runs in a container.</strong>
+            Graphify can only index folders reachable <em>inside</em> this container.
+            Good starting points:
+            <ol>
+              <li><code>/a0</code> — this Agent Zero project</li>
+              <li><code>/root</code> — the container home directory</li>
+              <li>Any host folder mounted via Docker <code>-v /host/path:/container/path</code></li>
+            </ol>
+            Use the <strong>Browse…</strong> button to pick a folder without typing.
+          </div>
+
+          <!-- === Create wizard (shown when picker is closed) === -->
+          <div x-show="!$store.graphifyDashboardStore.pickerOpen">
+            <h3 class="g-section-title">Create a workspace</h3>
+            <div class="g-wizard">
+              <div>
+                <div class="g-wizard-label">1. Name this workspace</div>
+                <input class="g-input" x-model="$store.graphifyDashboardStore.newName"
+                       placeholder="e.g. my-project-graph" style="margin-top:0.3rem" />
+              </div>
+
+              <div>
+                <div class="g-wizard-label">2. Pick a folder</div>
+                <div class="g-path-display" style="margin-top:0.3rem">
+                  <span class="material-symbols-outlined">folder</span>
+                  <span x-show="$store.graphifyDashboardStore.newPath"
+                        x-text="$store.graphifyDashboardStore.newPath"></span>
+                  <span class="empty" x-show="!$store.graphifyDashboardStore.newPath">
+                    No folder selected — use Browse… or pick a suggestion below.
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <div class="g-wizard-label">Common locations</div>
+                <div class="g-suggest-chips" style="margin-top:0.3rem">
+                  <template x-for="item in $store.graphifyDashboardStore.pathSuggestions" :key="item.path">
+                    <button class="g-chip"
+                            :class="{'selected': $store.graphifyDashboardStore.newPath === item.path}"
+                            @click="$store.graphifyDashboardStore.newPath = item.path">
+                      <span class="material-symbols-outlined" x-text="item.icon || 'folder'"></span>
+                      <span x-text="item.label + ' (' + item.path + ')'"></span>
+                    </button>
+                  </template>
+                  <template x-if="!$store.graphifyDashboardStore.pathSuggestions.length">
+                    <span style="font-size:0.75rem; opacity:0.55">
+                      No suggestions detected. Use Browse… to locate a folder.
+                    </span>
+                  </template>
+                </div>
+              </div>
+
+              <div class="g-row">
+                <button class="g-btn" @click="$store.graphifyDashboardStore.openPicker()">
+                  <span class="material-symbols-outlined">folder_open</span>
+                  <span>Browse…</span>
+                </button>
+                <button class="g-btn g-btn-primary"
+                        style="margin-left:auto"
+                        :disabled="!$store.graphifyDashboardStore.canCreate"
+                        @click="$store.graphifyDashboardStore.createAndBuild()">
+                  <span class="material-symbols-outlined">auto_awesome</span>
+                  <span>Create &amp; Build (live)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- === Inline folder picker (replaces wizard when open) === -->
+          <div x-show="$store.graphifyDashboardStore.pickerOpen" class="g-picker">
+            <div class="g-picker-title">
+              <span class="material-symbols-outlined">folder_open</span>
+              <span>Pick a folder to graph</span>
+              <button type="button" class="g-btn"
+                      style="margin-left:auto; padding:0.3rem 0.55rem"
+                      @click="$store.graphifyDashboardStore.closePicker()">
+                <span class="material-symbols-outlined">close</span>
+                <span>Close</span>
+              </button>
+            </div>
+
+            <div class="g-picker-nav">
+              <button type="button" class="g-btn"
+                      @click="$store.graphifyDashboardStore.pickerGoUp()"
+                      :disabled="!$store.graphifyDashboardStore.pickerParent"
+                      title="Parent folder">
+                <span class="material-symbols-outlined">arrow_upward</span>
+              </button>
+
+              <div class="g-breadcrumb">
+                <template x-for="(crumb, idx) in $store.graphifyDashboardStore.pickerCrumbs" :key="idx">
+                  <span class="g-crumb-row">
+                    <button type="button" class="g-crumb"
+                            :class="{'current': idx === $store.graphifyDashboardStore.pickerCrumbs.length - 1}"
+                            @click="$store.graphifyDashboardStore.pickerGo(crumb.path)"
+                            x-text="crumb.label"></button>
+                    <span class="g-crumb-sep"
+                          x-show="idx < $store.graphifyDashboardStore.pickerCrumbs.length - 1">/</span>
+                  </span>
+                </template>
+              </div>
+
+              <button type="button" class="g-btn"
+                      @click="$store.graphifyDashboardStore.pickerEdit = !$store.graphifyDashboardStore.pickerEdit"
+                      title="Edit path">
+                <span class="material-symbols-outlined">edit</span>
+              </button>
+            </div>
+
+            <div class="g-picker-path-edit" x-show="$store.graphifyDashboardStore.pickerEdit">
+              <input x-model="$store.graphifyDashboardStore.pickerPath"
+                     @keyup.enter="$store.graphifyDashboardStore.pickerGo($store.graphifyDashboardStore.pickerPath); $store.graphifyDashboardStore.pickerEdit = false" />
+              <button type="button" class="g-btn g-btn-primary"
+                      @click="$store.graphifyDashboardStore.pickerGo($store.graphifyDashboardStore.pickerPath); $store.graphifyDashboardStore.pickerEdit = false">
+                Go
+              </button>
+            </div>
+
+            <div class="g-picker-quick" x-show="$store.graphifyDashboardStore.pathSuggestions.length">
+              <span class="g-picker-quick-label">Quick jump:</span>
+              <template x-for="item in $store.graphifyDashboardStore.pathSuggestions" :key="item.path">
+                <button type="button" class="g-chip"
+                        :class="{'selected': $store.graphifyDashboardStore.pickerPath === item.path}"
+                        @click="$store.graphifyDashboardStore.pickerGo(item.path)">
+                  <span class="material-symbols-outlined" x-text="item.icon || 'folder'"></span>
+                  <span x-text="item.path"></span>
+                </button>
+              </template>
+            </div>
+
+            <div class="g-picker-filter">
+              <span class="material-symbols-outlined" style="opacity:0.5">search</span>
+              <input x-model="$store.graphifyDashboardStore.pickerFilter"
+                     placeholder="Filter folders and files..." />
+              <button type="button" class="g-btn"
+                      style="padding:0.3rem 0.45rem"
+                      x-show="$store.graphifyDashboardStore.pickerFilter"
+                      @click="$store.graphifyDashboardStore.pickerFilter = ''"
+                      title="Clear filter">
+                <span class="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            <div class="g-picker-body">
+              <template x-if="$store.graphifyDashboardStore.pickerError">
+                <div class="g-error" style="margin:0.5rem 1rem" x-text="$store.graphifyDashboardStore.pickerError"></div>
+              </template>
+
+              <div class="g-picker-entry parent"
+                   x-show="$store.graphifyDashboardStore.pickerParent"
+                   @click="$store.graphifyDashboardStore.pickerGoUp()">
+                <span class="material-symbols-outlined">drive_folder_upload</span>
+                <span>..&nbsp; <span style="opacity:0.6" x-text="$store.graphifyDashboardStore.pickerParent"></span></span>
+              </div>
+
+              <template x-for="entry in $store.graphifyDashboardStore.pickerFilteredEntries" :key="entry.path">
+                <div class="g-picker-entry"
+                     :class="{'is-dir': entry.type === 'dir', 'is-file': entry.type === 'file'}"
+                     @click="entry.type === 'dir' && $store.graphifyDashboardStore.pickerGo(entry.path)"
+                     @dblclick="entry.type === 'dir' && $store.graphifyDashboardStore.pickerSelectEntry(entry)">
+                  <span class="material-symbols-outlined"
+                        x-text="entry.type === 'dir' ? 'folder' : 'draft'"></span>
+                  <span x-text="entry.name"></span>
+                  <span class="g-picker-entry-type" x-text="entry.type === 'dir' ? 'folder' : 'file'"></span>
+                </div>
+              </template>
+
+              <template x-if="!$store.graphifyDashboardStore.pickerFilteredEntries.length && !$store.graphifyDashboardStore.pickerError">
+                <div class="g-empty" style="padding:2rem 1rem">
+                  <span class="material-symbols-outlined">folder_off</span>
+                  <span x-text="$store.graphifyDashboardStore.pickerFilter ? 'No matches.' : 'Empty folder.'"></span>
+                </div>
+              </template>
+            </div>
+
+            <div class="g-picker-foot">
+              <div class="g-picker-foot-path">
+                <span class="material-symbols-outlined" style="font-size:14px; opacity:0.65">location_on</span>
+                <code x-text="$store.graphifyDashboardStore.pickerPath || '/'"></code>
+              </div>
+              <div class="g-row" style="gap:0.4rem">
+                <button type="button" class="g-btn" @click="$store.graphifyDashboardStore.closePicker()">
+                  <span class="material-symbols-outlined">close</span>
+                  <span>Cancel</span>
+                </button>
+                <button type="button" class="g-btn g-btn-primary"
+                        @click="$store.graphifyDashboardStore.pickerSelect()">
+                  <span class="material-symbols-outlined">check</span>
+                  <span>Select this folder</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <h3 class="g-section-title" style="margin-top:1.25rem">Existing workspaces</h3>
+          <template x-if="!$store.graphifyDashboardStore.workspaces.length">
+            <div class="g-empty">
+              <span class="material-symbols-outlined">inventory_2</span>
+              <span>No workspaces yet — create one above to get started.</span>
+            </div>
+          </template>
+
+          <div class="g-ws-list" x-show="$store.graphifyDashboardStore.workspaces.length">
+            <template x-for="ws in $store.graphifyDashboardStore.workspaces" :key="ws.id">
+              <div class="g-ws-card"
+                   :class="{'active': ws.id === $store.graphifyDashboardStore.activeId}"
+                   @click="$store.graphifyDashboardStore.selectWorkspace(ws.id)">
+                <div class="g-ws-card-head">
+                  <span class="g-ws-name" x-text="ws.name"></span>
+                  <div class="g-row" style="gap:0.35rem">
+                    <span class="g-badge"
+                          :class="{
+                            'g-badge-ready': ws.display_status === 'ready',
+                            'g-badge-failed': ['build failed', 'source missing', 'source invalid', 'artifacts missing'].includes(ws.display_status),
+                            'g-badge-building': ['detecting','building','exporting','clustering','analyzing'].includes(ws.display_status)
+                          }"
+                          x-text="ws.display_status || ws.status || 'idle'"></span>
+                    <button class="g-btn g-btn-danger"
+                            style="padding:0.25rem 0.45rem"
+                            @click.stop="$store.graphifyDashboardStore.deleteWorkspace(ws.id, ws.name)"
+                            title="Delete this workspace">
+                      <span class="material-symbols-outlined" style="font-size:16px">delete</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="g-ws-path" x-text="ws.source_path"></div>
+                <template x-if="ws.health && ws.health.state !== 'ready'">
+                  <div style="font-size:0.72rem; color:#fbbf24; line-height:1.4" x-text="ws.health.message"></div>
+                </template>
+                <div class="g-ws-stats">
+                  <span>
+                    <span class="material-symbols-outlined" style="font-size:14px">schema</span>
+                    <span x-text="(ws.stats && ws.stats.nodes) || 0"></span> nodes
+                  </span>
+                  <span>
+                    <span class="material-symbols-outlined" style="font-size:14px">linear_scale</span>
+                    <span x-text="(ws.stats && ws.stats.edges) || 0"></span> edges
+                  </span>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- ==== Search tab ==== -->
+        <div class="g-panel" x-show="$store.graphifyDashboardStore.activeTab === 'search'">
+          <div class="g-search-row">
+            <input class="g-input" x-model="$store.graphifyDashboardStore.query"
+                   placeholder="Search graph nodes by label, path, id, or module..."
+                   @keyup.enter="$store.graphifyDashboardStore.runQuery()" />
+            <button class="g-btn g-btn-primary"
+                    :disabled="!$store.graphifyDashboardStore.query"
+                    @click="$store.graphifyDashboardStore.runQuery()">
+              <span class="material-symbols-outlined">search</span>
+              <span>Search</span>
+            </button>
+          </div>
+
+          <template x-if="$store.graphifyDashboardStore.searchState !== 'results'">
+            <div class="g-empty">
+              <span class="material-symbols-outlined">travel_explore</span>
+              <span x-text="$store.graphifyDashboardStore.searchMessage"></span>
+            </div>
+          </template>
+
+          <template x-if="$store.graphifyDashboardStore.searchState === 'results' && $store.graphifyDashboardStore.searchMessage">
+            <div class="g-inline-note" x-text="$store.graphifyDashboardStore.searchMessage"></div>
+          </template>
+
+          <div class="g-results" x-show="$store.graphifyDashboardStore.results.length">
+            <template x-for="item in $store.graphifyDashboardStore.results" :key="item.id">
+              <div class="g-result-item">
+                <div class="g-result-meta">
+                  <strong x-text="item.label"></strong>
+                  <div style="font-size:0.72rem; opacity:0.55; font-family:monospace" x-text="item.id"></div>
+                  <template x-if="item.path">
+                    <div class="g-result-path" x-text="item.path"></div>
+                  </template>
+                  <template x-if="item.matched_fields && item.matched_fields.length">
+                    <div class="g-result-match" x-text="'matched: ' + item.matched_fields.join(', ')"></div>
+                  </template>
+                </div>
+                <span class="g-result-kind" x-text="item.kind"></span>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- ==== Report tab ==== -->
+        <div class="g-panel" x-show="$store.graphifyDashboardStore.activeTab === 'report'">
+          <template x-if="$store.graphifyDashboardStore.report && $store.graphifyDashboardStore.reportMessage">
+            <div class="g-inline-note" x-text="$store.graphifyDashboardStore.reportMessage"></div>
+          </template>
+          <template x-if="$store.graphifyDashboardStore.report">
+            <pre class="g-report" x-text="$store.graphifyDashboardStore.report"></pre>
+          </template>
+          <template x-if="!$store.graphifyDashboardStore.report">
+            <div class="g-empty">
+              <span class="material-symbols-outlined">description</span>
+              <span x-text="$store.graphifyDashboardStore.reportMessage || 'Build the active workspace to generate a report.'"></span>
+            </div>
+          </template>
+        </div>
+
+        <!-- ==== Graph tab (conversation graph visualization) ==== -->
+        <div class="g-panel" x-show="$store.graphifyDashboardStore.activeTab === 'graph'"
+             x-init="$store.graphifyDashboardStore.refreshGraph(true)">
+          <div class="g-row" style="justify-content: space-between; align-items: center; margin-bottom: 0.75rem">
+            <div style="font-size:0.82rem; opacity:0.8">
+              <strong x-text="$store.graphifyDashboardStore.graphFilteredNodes.length"></strong>
+              /
+              <span x-text="$store.graphifyDashboardStore.graphNodes.length"></span>
+              nodes ·
+              <strong x-text="$store.graphifyDashboardStore.graphFilteredEdges.length"></strong>
+              /
+              <span x-text="$store.graphifyDashboardStore.graphEdges.length"></span>
+              edges
+              <span x-show="$store.graphifyDashboardStore.graphTruncated" style="color:#fbbf24; margin-left:0.5rem">
+                (showing newest 300)
+              </span>
+              <span class="g-filter-badge" style="margin-left:0.5rem"
+                    x-show="$store.graphifyDashboardStore.graphFiltersActive">
+                <span class="material-symbols-outlined" style="font-size:12px">filter_alt</span>
+                filtered
+              </span>
+            </div>
+            <div class="g-row" style="gap:0.35rem">
+              <button class="g-btn"
+                      @click="$store.graphifyDashboardStore.graphFiltersOpen = !$store.graphifyDashboardStore.graphFiltersOpen"
+                      :title="$store.graphifyDashboardStore.graphFiltersOpen ? 'Hide filters' : 'Show filters'">
+                <span class="material-symbols-outlined">filter_alt</span>
+                <span x-text="$store.graphifyDashboardStore.graphFiltersOpen ? 'Hide filters' : 'Show filters'"></span>
+              </button>
+              <button class="g-btn" @click="$store.graphifyDashboardStore.resetGraphView()"
+                      title="Reset zoom and pan">
+                <span class="material-symbols-outlined">center_focus_strong</span>
+                <span>Reset view</span>
+              </button>
+              <button class="g-btn" @click="$store.graphifyDashboardStore.relayoutGraph()"
+                      title="Re-run layout algorithm">
+                <span class="material-symbols-outlined">scatter_plot</span>
+                <span>Re-layout</span>
+              </button>
+              <button class="g-btn" @click="$store.graphifyDashboardStore.refreshGraph()">
+                <span class="material-symbols-outlined">refresh</span>
+                <span>Refresh</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- ==== Filter bar ==== -->
+          <div class="g-filters" x-show="$store.graphifyDashboardStore.graphFiltersOpen && $store.graphifyDashboardStore.graphNodes.length">
+            <div class="g-filters-head">
+              <span class="material-symbols-outlined">filter_alt</span>
+              <span>Filters</span>
+              <div class="g-filters-actions">
+                <span class="g-filter-counts">
+                  <strong x-text="$store.graphifyDashboardStore.graphFilteredNodes.length"></strong>
+                  of <span x-text="$store.graphifyDashboardStore.graphNodes.length"></span> nodes
+                </span>
+                <button class="g-btn"
+                        style="padding:0.25rem 0.55rem"
+                        :disabled="!$store.graphifyDashboardStore.graphFiltersActive"
+                        @click="$store.graphifyDashboardStore.resetGraphFilters()"
+                        title="Clear all filters">
+                  <span class="material-symbols-outlined" style="font-size:14px">restart_alt</span>
+                  <span>Clear</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="g-filters-body">
+              <!-- Project / Workspace -->
+              <div class="g-filter-field">
+                <span class="g-filter-label">Project / Workspace</span>
+                <select class="g-select"
+                        x-model="$store.graphifyDashboardStore.graphFilters.workspaceId"
+                        @change="$store.graphifyDashboardStore.onGraphFilterChange()">
+                  <option value="__all__">All projects</option>
+                  <template x-for="ws in $store.graphifyDashboardStore.graphWorkspaceOptions" :key="ws.id">
+                    <option :value="ws.id" x-text="ws.name"></option>
+                  </template>
+                  <option value="__none__" x-show="$store.graphifyDashboardStore.graphHasUntaggedNodes">
+                    Untagged (no workspace)
+                  </option>
+                </select>
+              </div>
+
+              <!-- Session -->
+              <div class="g-filter-field">
+                <span class="g-filter-label">Session</span>
+                <select class="g-select"
+                        x-model="$store.graphifyDashboardStore.graphFilters.sessionId"
+                        @change="$store.graphifyDashboardStore.onGraphFilterChange()">
+                  <option value="__all__">All sessions</option>
+                  <template x-for="s in $store.graphifyDashboardStore.graphSessionOptions" :key="s.id">
+                    <option :value="s.id" x-text="s.label + ' (' + s.id.slice(0, 8) + ')'"></option>
+                  </template>
+                </select>
+              </div>
+
+              <!-- Tool name -->
+              <div class="g-filter-field">
+                <span class="g-filter-label">Tool</span>
+                <select class="g-select"
+                        x-model="$store.graphifyDashboardStore.graphFilters.toolName"
+                        @change="$store.graphifyDashboardStore.onGraphFilterChange()">
+                  <option value="__all__">All tools</option>
+                  <template x-for="t in $store.graphifyDashboardStore.graphToolOptions" :key="t">
+                    <option :value="t" x-text="t"></option>
+                  </template>
+                </select>
+              </div>
+
+              <!-- Time window -->
+              <div class="g-filter-field">
+                <span class="g-filter-label">Time window</span>
+                <select class="g-select"
+                        x-model="$store.graphifyDashboardStore.graphFilters.timeWindow"
+                        @change="$store.graphifyDashboardStore.onGraphFilterChange()">
+                  <option value="all">All time</option>
+                  <option value="5m">Last 5 minutes</option>
+                  <option value="15m">Last 15 minutes</option>
+                  <option value="1h">Last hour</option>
+                </select>
+              </div>
+
+              <!-- Text search -->
+              <div class="g-filter-field" style="grid-column: span 2">
+                <span class="g-filter-label">Text search</span>
+                <input class="g-input"
+                       type="search"
+                       placeholder="Match label, text, tool, or args…"
+                       x-model="$store.graphifyDashboardStore.graphFilters.text"
+                       @input.debounce.200ms="$store.graphifyDashboardStore.onGraphFilterChange()" />
+              </div>
+            </div>
+
+            <!-- Node kind toggles -->
+            <div class="g-filter-field">
+              <span class="g-filter-label">Node kinds</span>
+              <div class="g-filter-kinds">
+                <template x-for="kind in $store.graphifyDashboardStore.graphLaneOrder" :key="kind">
+                  <button type="button"
+                          class="g-filter-kind-chip"
+                          :class="{'on': $store.graphifyDashboardStore.graphFilters.kinds[kind]}"
+                          @click="$store.graphifyDashboardStore.toggleGraphKind(kind)">
+                    <span class="g-legend-dot" :class="'g-node-' + kind"></span>
+                    <span x-text="kind.replace('_', ' ')"></span>
+                  </button>
+                </template>
+              </div>
+            </div>
+          </div>
+
+          <template x-if="!$store.graphifyDashboardStore.graphNodes.length">
+            <div class="g-empty" style="padding:3rem 1rem">
+              <span class="material-symbols-outlined">graph_2</span>
+              <span>Graph is empty — send the agent a message to start.</span>
+            </div>
+          </template>
+
+          <template x-if="$store.graphifyDashboardStore.graphNodes.length && !$store.graphifyDashboardStore.graphFilteredNodes.length">
+            <div class="g-empty" style="padding:2.5rem 1rem">
+              <span class="material-symbols-outlined">filter_alt_off</span>
+              <span>No nodes match the current filters.</span>
+              <button class="g-btn g-btn-primary" style="margin-top:0.4rem"
+                      @click="$store.graphifyDashboardStore.resetGraphFilters()">
+                <span class="material-symbols-outlined">restart_alt</span>
+                <span>Clear filters</span>
+              </button>
+            </div>
+          </template>
+
+          <div x-show="$store.graphifyDashboardStore.graphFilteredNodes.length" class="g-graph-card">
+            <div class="g-graph-hint">
+              Scroll to zoom · drag empty space to pan · drag a node to move it · double-click to reset
+            </div>
+            <div class="g-graph-svg-wrap"
+                 x-ref="graphContainer"
+                 x-init="$nextTick(() => $store.graphifyDashboardStore.mountGraph($refs.graphContainer))"></div>
+
+            <!-- legend -->
+            <div class="g-graph-legend">
+              <template x-for="lane in $store.graphifyDashboardStore.graphLanes" :key="lane.kind">
+                <span class="g-legend-item">
+                  <span class="g-legend-dot" :class="'g-node-' + lane.kind"></span>
+                  <span x-text="lane.label"></span>
+                </span>
+              </template>
+            </div>
+
+            <!-- selected node details -->
+            <template x-if="$store.graphifyDashboardStore.graphSelectedId">
+              <div class="g-graph-detail">
+                <template x-for="node in $store.graphifyDashboardStore.graphNodes.filter(n => n.id === $store.graphifyDashboardStore.graphSelectedId)" :key="node.id">
+                  <div>
+                    <div class="g-graph-detail-head">
+                      <span class="g-badge" :class="'ev-' + node.kind" x-text="node.kind"></span>
+                      <span x-text="node.label || node.id"></span>
+                      <button class="g-btn" style="margin-left:auto; padding:0.2rem 0.4rem"
+                              @click="$store.graphifyDashboardStore.graphSelectedId = ''">
+                        <span class="material-symbols-outlined" style="font-size:14px">close</span>
+                      </button>
+                    </div>
+                    <template x-if="node.text">
+                      <div class="g-event-text" x-text="node.text"></div>
+                    </template>
+                    <template x-if="node.args">
+                      <div class="g-event-args" x-text="typeof node.args === 'string' ? node.args : JSON.stringify(node.args)"></div>
+                    </template>
+                    <div style="font-size:0.72rem; opacity:0.55; margin-top:0.35rem; font-family:monospace"
+                         x-text="node.id"></div>
+                  </div>
+                </template>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- ==== Error banner ==== -->
+        <template x-if="$store.graphifyDashboardStore.errorMessage">
+          <div class="g-panel" style="padding-top:0; flex: 0 0 auto; overflow: visible">
+            <div class="g-error" x-text="$store.graphifyDashboardStore.errorMessage"></div>
+          </div>
+        </template>
+
+      </div>
+    </template>
+  </div>
+</body>
+
+</html>
